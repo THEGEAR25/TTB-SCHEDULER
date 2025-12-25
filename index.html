@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Techno-Builders Scheduler</title>
+    
+    <link rel="icon" href="icon.png" type="image/png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js'></script>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-box" id="loginBox">
+            <img src="icon.png" style="width: 80px; height: 80px; object-fit: contain; margin-bottom: 1rem; filter: drop-shadow(0 0 10px rgba(255,255,255,0.5));">
+            
+            <h2>Techno-Builders</h2>
+            <p style="margin-bottom: 2rem; opacity: 0.8; font-size: 0.9rem;">Official Publication Scheduler</p>
+            
+            <div id="loginStep1">
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <button onclick="showPasswordInput()" class="btn btn-login-primary">
+                        <i class='bx bx-lock-alt'></i> Executive Login
+                    </button>
+                    <button onclick="loginAsStaff()" class="btn btn-login-outline">
+                        <i class='bx bx-user'></i> View as Staff
+                    </button>
+                </div>
+            </div>
+
+            <div id="loginStep2" class="hidden">
+                <div style="text-align: left; margin-bottom: 1rem;">
+                    <label style="color:white; font-size:0.8rem; margin-bottom:5px;">Enter Access Code</label>
+                    <input type="password" id="adminPassword" placeholder="••••" class="password-input">
+                    <p id="loginError" class="error-msg hidden">Incorrect Password</p>
+                </div>
+                <button onclick="validateAdmin()" class="btn btn-login-primary" style="margin-bottom: 10px;">
+                    Access Dashboard
+                </button>
+                <button onclick="backToStep1()" style="background:none; border:none; color:rgba(255,255,255,0.6); cursor:pointer; font-size:0.85rem; text-decoration:underline;">
+                    Back
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="undoToast" class="toast">
+        <div class="toast-content"><i class='bx bx-trash'></i><span>Task Deleted.</span></div>
+        <button onclick="undoDelete()" class="undo-btn">UNDO</button>
+    </div>
+    <div id="hoverTooltip" class="tooltip"></div>
+    <div class="menu-toggle" onclick="toggleSidebar()"><i class='bx bx-menu'></i></div>
+
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <img src="TTB LOGO.png" class="main-logo" alt="TB Logo">
+                
+                <h3>Techno-Builders</h3>
+                <p class="menu-label">Official Scheduler</p>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" onclick="openModal(false)">
+                    <i class='bx bx-plus'></i> New Task
+                </button>
+                <div style="height:15px"></div>
+                <button class="btn btn-outline" onclick="openStats()">
+                    <i class='bx bx-bar-chart-alt-2'></i> Staff Workload
+                </button>
+            </div>
+
+            <div class="section">
+                <p class="menu-label">Filters</p>
+                <div class="filter-item" onclick="toggleFilter('layout')">
+                    <span class="dot" style="background:var(--c-layout)"></span> Layout
+                    <input type="checkbox" checked id="filter-layout">
+                </div>
+                <div class="filter-item" onclick="toggleFilter('article')">
+                    <span class="dot" style="background:var(--c-article)"></span> Article
+                    <input type="checkbox" checked id="filter-article">
+                </div>
+                <div class="filter-item" onclick="toggleFilter('photo')">
+                    <span class="dot" style="background:var(--c-photo)"></span> Photo
+                    <input type="checkbox" checked id="filter-photo">
+                </div>
+                <div class="filter-item" onclick="toggleFilter('video')">
+                    <span class="dot" style="background:var(--c-video)"></span> Video
+                    <input type="checkbox" checked id="filter-video">
+                </div>
+                <div class="filter-item" onclick="toggleFilter('art')">
+                    <span class="dot" style="background:var(--c-art)"></span> Art/Cartoon
+                    <input type="checkbox" checked id="filter-art">
+                </div>
+            </div>
+            
+            <div style="margin-top: auto;">
+                <button onclick="logout()" class="btn btn-outline" style="border:none; justify-content: flex-start; opacity: 0.7;">
+                    <i class='bx bx-log-out'></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div id='calendar'></div>
+        </main>
+    </div>
+
+    <div id="taskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Task Details</h2>
+                <i class='bx bx-x close-icon' onclick="closeModal()"></i>
+            </div>
+            <form id="taskForm">
+                <div class="form-grid">
+                    <div class="full-width">
+                        <label>Task Title</label>
+                        <input type="text" id="taskTitle" required placeholder="Ex: Pasiklaban Event">
+                    </div>
+                    <div><label>Start Date</label><input type="date" id="taskStart" required></div>
+                    <div><label>End Date</label><input type="date" id="taskEnd" required></div>
+                    <div>
+                        <label>Category</label>
+                        <select id="taskType">
+                            <option value="layout">Graphic Design</option>
+                            <option value="article">Article / News</option>
+                            <option value="photo">Photojournalism</option>
+                            <option value="video">Videography</option>
+                            <option value="art">Cartooning</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Priority</label>
+                        <select id="taskPriority">
+                            <option value="normal">Normal</option>
+                            <option value="high">High (Urgent)</option>
+                        </select>
+                    </div>
+                    <div class="full-width">
+                        <label>Assign Staff</label>
+                        <div class="staff-grid" id="staffList"></div>
+                    </div>
+                    <div class="full-width">
+                        <label>Description</label>
+                        <textarea id="taskDesc" rows="3" placeholder="Add details..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="btnDelete" class="btn btn-danger hidden">Delete</button>
+                    <button type="submit" class="btn btn-save">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="statsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Staff Workload</h2>
+                <i class='bx bx-x close-icon' onclick="closeStats()"></i>
+            </div>
+            <div class="chart-container"><canvas id="workloadChart"></canvas></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
